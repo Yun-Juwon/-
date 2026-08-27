@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>밸런스 게임 - 코멘토</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+            min-height: 100vh;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #6366f1;
+            border-radius: 4px;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            border-color: rgba(129, 140, 248, 0.5);
+            box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.25), 0 8px 10px -6px rgba(99, 102, 241, 0.2);
+        }
+        .vs-badge {
+            background: linear-gradient(135deg, #f43f5e, #8b5cf6);
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.5);
+        }
+        .pulse-glow {
+            animation: pulseGlow 2s infinite alternate;
+        }
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 15px rgba(99, 102, 241, 0.4); }
+            100% { box-shadow: 0 0 30px rgba(168, 85, 247, 0.8); }
+        }
+    </style>
+</head>
+<body class="text-white flex flex-col justify-between items-center min-h-screen p-4 sm:p-6 overflow-x-hidden">
+
+    <!-- Header / Brand Bar -->
+    <header class="w-full max-w-4xl flex justify-between items-center py-4 px-2">
+        <div class="flex items-center space-x-3 cursor-pointer" onclick="resetGame()">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-xl shadow-lg shadow-indigo-500/50">
+                <i class="fa-solid fa-scale-balanced text-white"></i>
+            </div>
+            <span class="font-bold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 via-purple-300 to-pink-300">
+                인생 밸런스 게임
+            </span>
+        </div>
+        <button id="soundToggleBtn" onclick="toggleSound()" class="p-2.5 rounded-full glass-panel hover:bg-white/10 text-slate-300 hover:text-white transition">
+            <i id="soundIcon" class="fa-solid fa-volume-high text-lg"></i>
+        </button>
+    </header>
+
+    <main class="w-full max-w-3xl my-auto py-6 flex flex-col items-center">
+        
+        <!-- START SCREEN -->
+        <div id="startScreen" class="w-full text-center space-y-8 glass-panel p-8 sm:p-12 rounded-3xl shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-60 h-60 bg-purple-600/30 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-60 h-60 bg-indigo-600/30 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="inline-block px-4 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-sm font-semibold mb-2">
+                🔥 극강의 선택 장애 테스트
+            </div>
+            <h1 class="text-4xl sm:text-5xl font-black leading-tight tracking-tight">
+                당신의 진짜 선택은?<br>
+                <span class="bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400">
+                    난제 밸런스 게임
+                </span>
+            </h1>
+            <p class="text-slate-300 text-base sm:text-lg max-w-lg mx-auto font-normal">
+                직장 생활, 일상 난제, 연애부터 인생관까지!<br>
+                망설이는 순간 패배입니다. 당신의 직관을 믿어보세요!
+            </p>
+
+            <div class="pt-4 flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <button onclick="startGame()" class="pulse-glow w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 font-extrabold text-lg shadow-xl hover:scale-105 active:scale-95 transition transform duration-200">
+                    <i class="fa-solid fa-play mr-2"></i> 게임 시작하기
+                </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 pt-6 border-t border-white/10 text-slate-400 text-xs sm:text-sm">
+                <div><i class="fa-solid fa-bolt text-amber-400 mb-1 block text-lg"></i> 스피드 선택</div>
+                <div><i class="fa-solid fa-chart-pie text-cyan-400 mb-1 block text-lg"></i> 선택 비율 확인</div>
+                <div><i class="fa-solid fa-award text-emerald-400 mb-1 block text-lg"></i> 최종 코멘트</div>
+            </div>
+        </div>
+
+        <!-- GAMEPLAY SCREEN -->
+        <div id="gameScreen" class="w-full hidden space-y-6">
+            <!-- Progress Bar -->
+            <div class="w-full glass-panel p-4 rounded-2xl flex flex-col gap-2">
+                <div class="flex justify-between items-center text-sm font-bold">
+                    <span class="text-indigo-300" id="questionCategory">카테고리</span>
+                    <span class="text-slate-400" id="progressText">1 / 8</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 to-pink-500 rounded-full transition-all duration-300" style="width: 12.5%"></div>
+                </div>
+            </div>
+
+            <!-- Question Title -->
+            <div class="text-center py-2">
+                <h2 id="questionTitle" class="text-2xl sm:text-3xl font-extrabold text-white leading-snug">
+                    질문이 여기에 표시됩니다.
+                </h2>
+            </div>
+
+            <!-- Choice Cards Container -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 relative">
+                <!-- VS Badge -->
+                <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full vs-badge flex items-center justify-center font-black text-white text-lg tracking-wider border-2 border-slate-900 pointer-events-none shadow-xl">
+                    VS
+                </div>
+
+                <!-- Option A Card -->
+                <button id="optA" onclick="selectOption('A')" class="glass-card p-6 sm:p-8 rounded-3xl text-left flex flex-col justify-between min-h-[220px] relative overflow-hidden group">
+                    <div id="bgBarA" class="absolute inset-y-0 left-0 bg-indigo-600/30 transition-all duration-700 ease-out w-0"></div>
+                    
+                    <div class="relative z-10">
+                        <span class="inline-block px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-extrabold mb-3 group-hover:bg-indigo-500/30">
+                            OPTION A
+                        </span>
+                        <p id="textA" class="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+                            선택지 A 내용
+                        </p>
+                    </div>
+
+                    <div class="relative z-10 pt-4 flex justify-between items-end border-t border-white/10 mt-4">
+                        <span id="descA" class="text-xs sm:text-sm text-slate-300">부연 설명 내용</span>
+                        <span id="percentA" class="text-2xl font-black text-indigo-300 hidden">0%</span>
+                    </div>
+                </button>
+
+                <!-- Option B Card -->
+                <button id="optB" onclick="selectOption('B')" class="glass-card p-6 sm:p-8 rounded-3xl text-left flex flex-col justify-between min-h-[220px] relative overflow-hidden group">
+                    <div id="bgBarB" class="absolute inset-y-0 right-0 bg-pink-600/30 transition-all duration-700 ease-out w-0"></div>
+
+                    <div class="relative z-10">
+                        <span class="inline-block px-3 py-1 rounded-full bg-pink-500/20 text-pink-300 text-xs font-extrabold mb-3 group-hover:bg-pink-500/30">
+                            OPTION B
+                        </span>
+                        <p id="textB" class="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+                            선택지 B 내용
+                        </p>
+                    </div>
+
+                    <div class="relative z-10 pt-4 flex justify-between items-end border-t border-white/10 mt-4">
+                        <span id="descB" class="text-xs sm:text-sm text-slate-300">부연 설명 내용</span>
+                        <span id="percentB" class="text-2xl font-black text-pink-300 hidden">0%</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Next Button (Appears after selection) -->
+            <div id="nextArea" class="text-center pt-2 hidden">
+                <button onclick="nextQuestion()" class="px-8 py-3.5 rounded-2xl bg-white text-slate-900 font-extrabold hover:bg-slate-100 shadow-xl hover:scale-105 active:scale-95 transition">
+                    다음 질문으로 <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div id="resultScreen" class="w-full hidden space-y-8 glass-panel p-6 sm:p-10 rounded-3xl shadow-2xl relative overflow-hidden">
+            <div class="text-center space-y-3">
+                <div class="inline-block px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-sm font-semibold">
+                    🎉 테스트 완료!
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-black">나의 선택 결과 리포트</h2>
+                <p class="text-slate-300 text-sm sm:text-base">당신이 내린 솔직한 선택들의 요약입니다.</p>
+            </div>
+
+            <!-- Choices Log -->
+            <div id="summaryList" class="space-y-3 max-h-60 overflow-y-auto pr-2">
+                <!-- Dynamically filled -->
+            </div>
+
+            <!-- COMENTO Signature Result Banner -->
+            <div class="p-6 rounded-2xl bg-gradient-to-br from-emerald-600/30 via-teal-600/20 to-indigo-600/30 border border-emerald-500/40 text-center relative overflow-hidden shadow-xl">
+                <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                <p class="text-xs font-bold text-emerald-300 uppercase tracking-widest mb-1">Final Result</p>
+                <h3 class="text-3xl sm:text-4xl font-black text-white tracking-tight mb-2">
+                    코멘토
+                </h3>
+                <p id="resultComment" class="text-slate-200 text-sm sm:text-base leading-relaxed">
+                    상황 판단력과 주관이 확실한 당신! 인생의 수많은 선택 앞에서도 탁월한 방향성을 찾아나가는 스마트한 캐릭터입니다.
+                </p>
+                <div class="mt-4 pt-4 border-t border-white/10 flex flex-wrap justify-center items-center gap-2 text-xs text-emerald-200">
+                    <span class="px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/30">#결단력갑</span>
+                    <span class="px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/30">#밸런스마스터</span>
+                    <span class="px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/30">#코멘토선택</span>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button onclick="shareResult()" class="flex-1 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-white shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-share-nodes"></i> 결과 공유하기
+                </button>
+                <button onclick="resetGame()" class="flex-1 py-3.5 rounded-xl glass-panel hover:bg-white/10 font-bold text-slate-200 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i> 다시 하기
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full text-center text-slate-500 text-xs py-4">
+        © 2026 Balance Game • Powered by 코멘토
+    </footer>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white border border-slate-700 px-5 py-3 rounded-xl shadow-2xl text-sm font-semibold opacity-0 transition-opacity duration-300 pointer-events-none z-50">
+        클립보드에 복사되었습니다!
+    </div>
+
+    <script>
+        // Balance Game Questions Data
+        const questions = [
+            {
+                category: "💼 커리어 / 직장 생활",
+                title: "내가 원하는 꿈의 직장은?",
+                optionA: "월급 300만원 + 칼퇴근 보장 + 정시 퇴근 문화",
+                descA: "워라밸 완벽, 여유 있는 개인 시간",
+                percentA: 68,
+                optionB: "월급 600만원 + 매일 2시간 야근 + 성과주의",
+                descB: "높은 보상, 빠르고 치열한 커리어 성장",
+                percentB: 32
+            },
+            {
+                category: "👥 인간관계 / 동료",
+                title: "직장 상사로 둘 중 한 명만 골라야 한다면?",
+                optionA: "일은 진짜 못하는데 인성은 천사인 상사",
+                descA: "실수는 내가 메워야 함, 욕은 절대 안 함",
+                percentA: 42,
+                optionB: "일은 신급으로 잘하는데 매일 팩폭 때리는 상사",
+                descB: "멘탈은 털리지만 내 직무 능력이 폭풍 성장함",
+                percentB: 58
+            },
+            {
+                category: "🏝 난제 / 일상 선택",
+                title: "평생 하나만 누릴 수 있다면?",
+                optionA: "원할 때 언제든 평생 재택근무",
+                descA: "출퇴근 제로, 집에서 자유롭게 일하기",
+                percentA: 75,
+                optionB: "주 4일제 근무 (월~목 근무, 금토일 휴무)",
+                descB: "3일의 확실한 주말 휴식",
+                percentB: 25
+            },
+            {
+                category: "⚡ 능력 / 커리어 파워",
+                title: "업계에서 소문나는 내 평가 유형은?",
+                optionA: "일처리가 미치도록 완벽한 능력자",
+                descA: "차갑지만 일 하나는 최고로 인정받음",
+                percentA: 53,
+                optionB: "같이 일하면 세상 편하고 밝은 분위기메이커",
+                descB: "모두가 같이 일하고 싶어 하는 소울메이트",
+                percentB: 47
+            },
+            {
+                category: "🍽 일상 / 라이프스타일",
+                title: "평생 둘 중 한 음식만 먹어야 한다면?",
+                optionA: "평생 라면만 먹기 (종류 변경 가능)",
+                descA: "신라면, 짜파게티, 불닭 선택 가능",
+                percentA: 39,
+                optionB: "평생 흰 쌀밥만 먹기 (반찬 없음)",
+                descB: "영양분은 보장되나 오직 쌀밥 뿐",
+                percentB: 61
+            },
+            {
+                category: "📱 디지털 / 현대인 난제",
+                title: "한 달 동안 하나만 참아야 한다면?",
+                optionA: "한 달 동안 스마트폰 / 인터넷 전면 금지",
+                descA: "아날로그 라이프, 사람 만남은 가능",
+                percentA: 31,
+                optionB: "한 달 동안 친구 / 사람 만나기 전면 금지",
+                descB: "오직 혼자 집에서 인터넷만 가능",
+                percentB: 69
+            },
+            {
+                category: "🔮 피드백 / 성찰",
+                title: "더 듣고 싶은 내 모습에 대한 코멘트는?",
+                optionA: "100% 칭찬과 응원만 가득한 긍정 폭탄 리포트",
+                descA: "자존감 급상승, 기분 최고의 날",
+                percentA: 45,
+                optionB: "단점을 예리하게 집어내 정곡을 찌르는 뼈때리는 피드백",
+                descB: "아프지만 확실하게 발전하는 계기",
+                percentB: 55
+            },
+            {
+                category: "🚀 커리어 미래",
+                title: "커리어의 갈림길에 섰을 때 내 선택은?",
+                optionA: "탄탄하고 안정적인 대기업 / 공공기관",
+                descA: "체계적인 프로세스와 안도감",
+                percentA: 51,
+                optionB: "기회가 넘치고 내 기량을 펼칠 유니콘 스타트업",
+                descB: "빠른 도전, 높은 영향력과 성장",
+                percentB: 49
+            }
+        ];
+
+        let currentIndex = 0;
+        let userChoices = [];
+        let soundEnabled = true;
+
+        // Web Audio API for UI Sound FX
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'select') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+                    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15); // A5
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                } else if (type === 'win') {
+                    const now = audioCtx.currentTime;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    osc.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                }
+            } catch (e) {
+                console.error("Audio playback error:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-lg';
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-lg text-slate-500';
+            }
+        }
+
+        function startGame() {
+            currentIndex = 0;
+            userChoices = [];
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIndex];
+
+            // Progress Update
+            document.getElementById('questionCategory').textContent = q.category;
+            document.getElementById('progressText').textContent = `${currentIndex + 1} / ${questions.length}`;
+            const progressPercent = ((currentIndex + 1) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = `${progressPercent}%`;
+
+            // Question & Choices
+            document.getElementById('questionTitle').textContent = q.title;
+            
+            document.getElementById('textA').textContent = q.optionA;
+            document.getElementById('descA').textContent = q.descA;
+            document.getElementById('percentA').textContent = `${q.percentA}%`;
+            document.getElementById('percentA').classList.add('hidden');
+            document.getElementById('bgBarA').style.width = '0%';
+
+            document.getElementById('textB').textContent = q.optionB;
+            document.getElementById('descB').textContent = q.descB;
+            document.getElementById('percentB').textContent = `${q.percentB}%`;
+            document.getElementById('percentB').classList.add('hidden');
+            document.getElementById('bgBarB').style.width = '0%';
+
+            // Reset interaction buttons
+            document.getElementById('optA').disabled = false;
+            document.getElementById('optB').disabled = false;
+            document.getElementById('optA').classList.remove('ring-4', 'ring-indigo-400');
+            document.getElementById('optB').classList.remove('ring-4', 'ring-pink-400');
+            
+            document.getElementById('nextArea').classList.add('hidden');
+        }
+
+        function selectOption(choice) {
+            playSound('select');
+            const q = questions[currentIndex];
+
+            // Disable buttons to prevent double click
+            document.getElementById('optA').disabled = true;
+            document.getElementById('optB').disabled = true;
+
+            // Save choice
+            const selectedText = choice === 'A' ? q.optionA : q.optionB;
+            userChoices.push({
+                title: q.title,
+                choice: choice,
+                text: selectedText
+            });
+
+            // Highlight chosen option
+            if (choice === 'A') {
+                document.getElementById('optA').classList.add('ring-4', 'ring-indigo-400');
+            } else {
+                document.getElementById('optB').classList.add('ring-4', 'ring-pink-400');
+            }
+
+            // Reveal percentages with animated bars
+            document.getElementById('percentA').classList.remove('hidden');
+            document.getElementById('percentB').classList.remove('hidden');
+
+            setTimeout(() => {
+                document.getElementById('bgBarA').style.width = `${q.percentA}%`;
+                document.getElementById('bgBarB').style.width = `${q.percentB}%`;
+            }, 50);
+
+            // Show Next Button
+            document.getElementById('nextArea').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < questions.length) {
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            playSound('win');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+
+            // Trigger Confetti
+            if (window.confetti) {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            // Render summary list
+            const summaryContainer = document.getElementById('summaryList');
+            summaryContainer.innerHTML = '';
+
+            userChoices.forEach((item, idx) => {
+                const el = document.createElement('div');
+                el.className = 'p-3 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center text-sm';
+                el.innerHTML = `
+                    <div class="truncate pr-2">
+                        <span class="text-xs text-indigo-300 font-bold block">Q${idx + 1}. ${item.title}</span>
+                        <span class="text-white font-semibold">${item.text}</span>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-black ${item.choice === 'A' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-pink-500/20 text-pink-300'}">
+                        ${item.choice}
+                    </span>
+                `;
+                summaryContainer.appendChild(el);
+            });
+        }
+
+        function resetGame() {
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        function shareResult() {
+            const textToCopy = `[인생 밸런스 게임] 결과: 코멘토!\n당신도 극강의 밸런스 게임을 즐겨보세요!`;
+            
+            // Clipboard Copy handling
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy).then(showToast).catch(() => {
+                    fallbackCopy(textToCopy);
+                });
+            } else {
+                fallbackCopy(textToCopy);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast();
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
